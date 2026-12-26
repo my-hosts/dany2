@@ -115,10 +115,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   nextRoundBtn.addEventListener("click", () => {
-    if (!isHost) return alert("Ask the Host to advance the round!");
+  if (isHost) {
     gameState.activeIndex = (gameState.activeIndex + 1) % gameState.players.length;
     startRound();
-  });
+  } else if (hostConn?.open) {
+    hostConn.send({ type: "NEXT_ROUND" });
+  }
+});
 
   const showSecret = () => secretInfo.classList.remove("hidden");
   const hideSecret = () => secretInfo.classList.add("hidden");
@@ -162,7 +165,11 @@ function handleHostReceive(conn, data) {
     }
   } else if (data.type === "GUESS") {
     resolveGuess(data.chosenNum);
-  }
+  } else if (data.type === "NEXT_ROUND") {
+  gameState.activeIndex = (gameState.activeIndex + 1) % gameState.players.length;
+  startRound();
+}
+
 }
 
 function handleGuestReceive(data) {
