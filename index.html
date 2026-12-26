@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dany Online</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>DANY <span class="badge">Online</span></h1>
+    <div id="scoreboard">
+      <span>Successes: <strong id="success-count">0</strong> / 6</span>
+      <span>Failures: <strong id="fail-count">0</strong> / 3</span>
+    </div>
+  </header>
+
+  <!-- LOBBY SCREEN -->
+  <section id="lobby-screen" class="panel">
+    <h2>Join or Host a Room</h2>
+    <input type="text" id="nickname" placeholder="Your Nickname" maxlength="15" />
+
+    <div class="lobby-actions">
+      <button type="button" id="host-btn">Create Room (Host)</button>
+      <div class="join-box">
+        <input type="text" id="room-input" placeholder="Enter Room Code (e.g. DANY-1234)" />
+        <button type="button" id="join-btn">Join Room</button>
+      </div>
+    </div>
+
+    <div id="room-info" class="hidden">
+      <p class="dark-text">Share this Room Code with friends: <strong id="display-room-code"></strong></p>
+      <h3>Players in Lobby (<span id="player-count">0</span>/8):</h3>
+      <ul id="player-list"></ul>
+      <button type="button" id="start-game-btn" class="hidden">Start Game (Need 3+ Players)</button>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <main id="game-screen" class="hidden">
+    <div class="top-bar">
+      <div class="secret-box">
+        <button type="button" id="toggle-secret-btn">Hold to Peek Secret Role</button>
+        <div id="secret-info" class="hidden">
+          <p class="dark-text">Role: <strong id="my-role">---</strong></p>
+          <p id="active-clue-info" class="hidden">Secret Choice #: <strong id="my-secret-num">---</strong></p>
+        </div>
+      </div>
+
+      <div class="turn-status">
+        <p>Active Personality: <strong id="active-player-name">---</strong></p>
+        <p>Decisive Player (Arbiter): <strong id="arbiter-name">---</strong></p>
+      </div>
+    </div>
+
+    <p id="round-status" class="status-banner"></p>
+
+    <div class="game-layout">
+      <aside class="idea-card">
+        <h3>Idea Card</h3>
+        <ol id="idea-words"></ol>
+        <div id="arbiter-controls" class="hidden">
+          <h4>Decisive Player Guess:</h4>
+          <div id="guess-buttons"></div>
+        </div>
+      </aside>
+
+      <section class="board-area">
+        <div id="shared-canvas"></div>
+        <div id="active-controls" class="hidden">
+          <p class="lower-text">Drag cards on the board to build your clue. Click a card to rotate 45°.</p>
+          <button type="button" id="draw-card-btn">Draw Memory Card (Max 7)</button>
+          <button type="button" id="next-round-btn">Finish Clue / Next Round</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

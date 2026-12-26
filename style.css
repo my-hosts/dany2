@@ -1,0 +1,223 @@
+@font-face {
+  font-family: "myFont";
+  src: url("curly_wave.woff2") format("woff2");
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "myFont", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #0d0d12;
+  background-image: url("minimalist-white-line-drawing-of-a-bird-head-on-black-background-wallpaper-preview.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+header {
+  width: 100%;
+  max-width: 1100px;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #2b2b3d;
+  background: rgba(13, 13, 18, 0.8);
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.badge {
+  background: #555568;
+  font-size: 0.8rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+#scoreboard span {
+  margin-left: 15px;
+  font-size: 1.1rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.94);
+  color: #111118;
+  padding: 30px;
+  border-radius: 12px;
+  margin-top: 40px;
+  width: 90%;
+  max-width: 520px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.lobby-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.join-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+input {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #3f3f5a;
+  background: #ffffff;
+  color: #111118;
+  font-size: 1rem;
+}
+
+button {
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: none;
+  background: #4e4e62;
+  color: #ffffff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #14141d;
+}
+
+.dark-text,
+h2,
+h3,
+h4,
+#player-list {
+  color: #111118;
+}
+
+#player-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.status-banner {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(20, 20, 29, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  text-align: center;
+}
+
+#game-screen {
+  width: 100%;
+  max-width: 1100px;
+  padding: 20px;
+}
+
+.top-bar {
+  color: #111118;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 15px;
+  border-radius: 10px;
+  margin-bottom: 15px;
+}
+
+.game-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 760px) {
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.idea-card {
+  background: rgba(255, 255, 255, 0.96);
+  color: #111118;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.idea-card ol {
+  padding-left: 20px;
+  font-size: 1.1rem;
+  line-height: 2;
+}
+
+#guess-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.board-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#shared-canvas {
+  width: 100%;
+  height: 500px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 7px solid #ffffff;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.lower-text {
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.memory-card {
+  width: 115px;
+  height: 155px;
+  background: #fdfcf0;
+  color: #1b2a8a;
+  border: 3px solid #14141d;
+  border-radius: 8px;
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 8px;
+  font-weight: bold;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
