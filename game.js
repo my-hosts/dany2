@@ -11,6 +11,9 @@ const MEMORY_CARDS = [
   "🌲 Upside-Down Tree", "🎈 Red Balloon", "⚡ Lightning Jar"
 ];
 
+const WIN_TARGET = 6;
+const FAIL_TARGET = 3;
+
 let peer = null;
 let isHost = false;
 let myId = null;
@@ -20,7 +23,11 @@ let rolesById = {};
 
 let gameState = {
   started: false,
-  players: [],
+  gameOver: false,
+  outcome: null, // "WIN" | "LOSE" | null
+  danyName: "",
+  revealedRoles: [], // [{ id, name, role }]
+  players: [], // { id, name }
   activeIndex: 0,
   successes: 0,
   failures: 0,
@@ -28,7 +35,7 @@ let gameState = {
   currentSecret: null,
   roundResolved: false,
   statusText: "",
-  boardCards: [],
+  boardCards: [], // { id, label, x, y, rot }
   deckIndex: 0
 };
 
@@ -40,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const startBtn = document.getElementById("start-game-btn");
   const drawBtn = document.getElementById("draw-card-btn");
   const nextRoundBtn = document.getElementById("next-round-btn");
+  const playAgainBtn = document.getElementById("play-again-btn");
   const secretBtn = document.getElementById("toggle-secret-btn");
   const secretInfo = document.getElementById("secret-info");
 
@@ -81,22 +89,19 @@ document.addEventListener("DOMContentLoaded", () => {
   startBtn.addEventListener("click", () => {
     if (!isHost) return;
     if (gameState.players.length < 3) return alert("Dany requires at least 3 players!");
+    resetAndStartGame();
+  });
 
-    const danyIdx = Math.floor(Math.random() * gameState.players.length);
-    rolesById = {};
-    gameState.players.forEach((p, idx) => {
-      rolesById[p.id] = idx === danyIdx ? "DANY (Saboteur)" : "Secondary Personality";
-    });
-
-    gameState.started = true;
-    gameState.successes = 0;
-    gameState.failures = 0;
-    gameState.activeIndex = 0;
-    startRound();
+  playAgainBtn.addEventListener("click", () => {
+    if (!isHost) return;
+    if (gameState.players.length < 3) return alert("Dany requires at least 3 players!");
+    resetAndStartGame();
   });
 
   drawBtn.addEventListener("click", () => {
+    if (gameState.gameOver || gameState.roundResolved) return;
     if (gameState.boardCards.length >= 7) return alert("Max 7 cards on board!");
+
     const card = {
       id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
       label: MEMORY_CARDS[gameState.deckIndex % MEMORY_CARDS.length],
@@ -115,13 +120,15 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   nextRoundBtn.addEventListener("click", () => {
-  if (isHost) {
-    gameState.activeIndex = (gameState.activeIndex + 1) % gameState.players.length;
-    startRound();
-  } else if (hostConn?.open) {
-    hostConn.send({ type: "NEXT_ROUND" });
-  }
-});
+    if (gameState.gameOver) return;
+    if (!gameState.roundResolved) return alert("Lock in the Arbiter's guess first!");
+
+    if (isHost) {
+      advanceRoundOnHost();
+    } else if (hostConn?.open) {
+      hostConn.send({ type: "NEXT_ROUND" });
+    }
+  });
 
   const showSecret = () => secretInfo.classList.remove("hidden");
   const hideSecret = () => secretInfo.classList.add("hidden");
@@ -139,11 +146,16 @@ function attachHostConnection(conn) {
   conn.on("close", () => {
     delete connections[conn.peer];
     gameState.players = gameState.players.filter((p) => p.id !== conn.peer);
+    if (gameState.activeIndex >= gameState.players.length) {
+      gameState.activeIndex = 0;
+    }
     broadcastState();
   });
 }
 
 function handleHostReceive(conn, data) {
+  if (!isHost) return;
+
   if (data.type === "JOIN") {
     connections[conn.peer] = conn;
     if (!gameState.players.some((p) => p.id === conn.peer)) {
@@ -151,11 +163,13 @@ function handleHostReceive(conn, data) {
     }
     broadcastState();
   } else if (data.type === "DRAW_CARD") {
+    if (gameState.gameOver || gameState.roundResolved) return;
     if (gameState.boardCards.length >= 7) return;
     gameState.deckIndex++;
     gameState.boardCards.push(data.card);
     broadcastState();
   } else if (data.type === "MOVE_CARD") {
+    if (gameState.gameOver) return;
     const card = gameState.boardCards.find((c) => c.id === data.cardId);
     if (card) {
       card.x = data.x;
@@ -166,10 +180,10 @@ function handleHostReceive(conn, data) {
   } else if (data.type === "GUESS") {
     resolveGuess(data.chosenNum);
   } else if (data.type === "NEXT_ROUND") {
-  gameState.activeIndex = (gameState.activeIndex + 1) % gameState.players.length;
-  startRound();
-}
-
+    if (!gameState.gameOver && gameState.roundResolved) {
+      advanceRoundOnHost();
+    }
+  }
 }
 
 function handleGuestReceive(data) {
@@ -197,6 +211,30 @@ function renderLobby() {
   document.getElementById("player-count").textContent = gameState.players.length;
 }
 
+function resetAndStartGame() {
+  const danyIdx = Math.floor(Math.random() * gameState.players.length);
+  rolesById = {};
+  gameState.players.forEach((p, idx) => {
+    rolesById[p.id] = idx === danyIdx ? "DANY (Saboteur)" : "Secondary Personality";
+  });
+
+  gameState.started = true;
+  gameState.gameOver = false;
+  gameState.outcome = null;
+  gameState.danyName = gameState.players[danyIdx].name;
+  gameState.revealedRoles = [];
+  gameState.successes = 0;
+  gameState.failures = 0;
+  gameState.activeIndex = 0;
+  gameState.deckIndex = 0;
+  startRound();
+}
+
+function advanceRoundOnHost() {
+  gameState.activeIndex = (gameState.activeIndex + 1) % gameState.players.length;
+  startRound();
+}
+
 function startRound() {
   gameState.boardCards = [];
   gameState.currentWords = IDEA_DECK[Math.floor(Math.random() * IDEA_DECK.length)];
@@ -214,7 +252,7 @@ function startRound() {
 }
 
 function resolveGuess(chosenNum) {
-  if (!isHost || gameState.roundResolved) return;
+  if (!isHost || gameState.roundResolved || gameState.gameOver) return;
   gameState.roundResolved = true;
 
   if (chosenNum === gameState.currentSecret) {
@@ -224,6 +262,33 @@ function resolveGuess(chosenNum) {
     gameState.failures++;
     gameState.statusText = `Wrong! Guessed #${chosenNum}, secret was #${gameState.currentSecret}.`;
   }
+
+  if (gameState.successes >= WIN_TARGET) {
+    finishGame("WIN");
+    return;
+  }
+
+  if (gameState.failures >= FAIL_TARGET) {
+    finishGame("LOSE");
+    return;
+  }
+
+  broadcastState();
+}
+
+function finishGame(outcome) {
+  gameState.gameOver = true;
+  gameState.outcome = outcome;
+  gameState.revealedRoles = gameState.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    role: rolesById[p.id] || "Secondary Personality"
+  }));
+  gameState.statusText =
+    outcome === "WIN"
+      ? `Victory! ${WIN_TARGET} successes reached — Dany (${gameState.danyName}) failed to stop the group.`
+      : `Defeat! ${FAIL_TARGET} failures reached — Dany (${gameState.danyName}) sabotaged the table.`;
+
   broadcastState();
 }
 
@@ -274,10 +339,31 @@ function renderGame() {
   document.getElementById("idea-words").innerHTML =
     gameState.currentWords.map((w) => `<li>${escapeHtml(w)}</li>`).join("");
 
-  const isMeActive = activePlayer.id === myId;
-  document.getElementById("active-controls").classList.toggle("hidden", !isMeActive);
+  const overPanel = document.getElementById("game-over-panel");
+  const playAgainBtn = document.getElementById("play-again-btn");
+  if (overPanel) {
+    if (gameState.gameOver) {
+      overPanel.classList.remove("hidden");
+      document.getElementById("ending-title").textContent =
+        gameState.outcome === "WIN" ? "Personalities Win" : "Dany Wins";
+      document.getElementById("ending-summary").textContent = gameState.statusText;
+      document.getElementById("role-reveal-list").innerHTML = gameState.revealedRoles
+        .map((r) => `<li><strong>${escapeHtml(r.name)}</strong>: ${escapeHtml(r.role)}</li>`)
+        .join("");
+      playAgainBtn?.classList.toggle("hidden", !isHost);
+    } else {
+      overPanel.classList.add("hidden");
+    }
+  }
 
-  const isMeArbiter = arbiterPlayer.id === myId;
+  const isMeActive = !gameState.gameOver && activePlayer.id === myId;
+  document.getElementById("active-controls").classList.toggle("hidden", !isMeActive);
+  document.getElementById("draw-card-btn").disabled =
+    gameState.gameOver || gameState.roundResolved;
+  document.getElementById("next-round-btn").disabled =
+    gameState.gameOver || !gameState.roundResolved;
+
+  const isMeArbiter = !gameState.gameOver && arbiterPlayer.id === myId;
   const arbiterBox = document.getElementById("arbiter-controls");
   arbiterBox.classList.toggle("hidden", !isMeArbiter);
 
@@ -287,14 +373,14 @@ function renderGame() {
     gameState.currentWords.forEach((word, i) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.disabled = gameState.roundResolved;
+      btn.disabled = gameState.roundResolved || gameState.gameOver;
       btn.textContent = `${i + 1}. ${word}`;
       btn.onclick = () => submitGuess(i + 1);
       btnContainer.appendChild(btn);
     });
   }
 
-  renderBoard(isMeActive);
+  renderBoard(isMeActive && !gameState.roundResolved);
 }
 
 function submitGuess(chosenNum) {

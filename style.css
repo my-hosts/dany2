@@ -221,3 +221,19 @@ h4,
   cursor: grab;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
 }
+
+#game-over-panel {
+  background: rgba(255, 255, 255, 0.97);
+  color: #111118;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  text-align: center;
+  border: 3px solid #14141d;
+}
+
+#role-reveal-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
