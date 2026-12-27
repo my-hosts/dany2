@@ -12,26 +12,33 @@
   <header>
     <h1>DANY <span class="badge">Online</span></h1>
     <div id="scoreboard">
-      <span>Successes: <strong id="success-count">0</strong> / 6</span>
-      <span>Failures: <strong id="fail-count">0</strong> / 3</span>
+      <span class="hidden">Successes: <strong id="success-count">0</strong> / 6</span>
+      <span class="hidden">Failures: <strong id="fail-count">0</strong> / 3</span>
     </div>
   </header>
 
   <!-- LOBBY SCREEN -->
   <section id="lobby-screen" class="panel">
-    <h2>Join or Host a Room</h2>
-    <input type="text" id="nickname" placeholder="Your Nickname" maxlength="15" />
+    <div class="to-hide" id="text-to-hide">
+      <h2>Join or Host a Room</h2>
+      <h4>Type in your Nickname before entering a Room</h4>
+    </div>
 
     <div class="lobby-actions">
-      <button type="button" id="host-btn">Create Room (Host)</button>
       <div class="join-box">
-        <input type="text" id="room-input" placeholder="Enter Room Code (e.g. DANY-1234)" />
+        <input type="text" id="nickname" placeholder="Your Nickname" maxlength="15" />
+        <button type="button" id="host-btn">Create Room (Host)</button>
+      </div>
+      
+      <div class="join-box">
+        <input type="text" class="code-box" id="room-input" placeholder="Enter Room Code (e.g. DANY-1234)" />
         <button type="button" id="join-btn">Join Room</button>
       </div>
     </div>
 
     <div id="room-info" class="hidden">
-      <p class="dark-text">Share this Room Code with friends: <strong id="display-room-code"></strong></p>
+      <h2>Lobby</h2>
+      <p class="dark-text">Share this Room Code with friends: <strong id="display-room-code"></strong></p>      
       <h3>Players in Lobby (<span id="player-count">0</span>/8):</h3>
       <ul id="player-list"></ul>
       <button type="button" id="start-game-btn" class="hidden">Start Game (Need 3+ Players)</button>

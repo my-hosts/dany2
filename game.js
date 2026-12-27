@@ -21,6 +21,10 @@ const ADULT_IDEA_DECK = [
   ["Only Fans", "Sugar Danny", "Dominatrix", "Voyeur", "Aphrodisiac"]
 ];
 
+const RANDOM_NAME = [
+
+]
+
 const MEMORY_CARDS = [
   "1.jpg",
   "2.jpg",
@@ -68,6 +72,7 @@ let gameState = {
 };
 
 let mySecret = { role: "", secretNumber: null };
+//const hideText = () => text.classList.remove("to-hide");
 
 document.addEventListener("DOMContentLoaded", () => {
   const hostBtn = document.getElementById("host-btn");
@@ -78,12 +83,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const playAgainBtn = document.getElementById("play-again-btn");
   const secretBtn = document.getElementById("toggle-secret-btn");
   const secretInfo = document.getElementById("secret-info");
+  //const text = document.getElementById("text-to-hide")
 
   hostBtn.addEventListener("click", () => {
     const name = document.getElementById("nickname").value.trim() || "Host";
     const roomCode = "DANY-" + Math.floor(1000 + Math.random() * 9000);
     isHost = true;
-
+    //let hideText = () => text.classList.add("to-hide");
     peer = new Peer(roomCode);
     peer.on("open", (id) => {
       myId = id;
@@ -247,6 +253,7 @@ function handleGuestReceive(data) {
 
 function showLobby(code) {
   document.querySelector(".lobby-actions").classList.add("hidden");
+  document.getElementById("text-to-hide")?.classList.add("hidden");
   document.getElementById("room-info").classList.remove("hidden");
   document.getElementById("display-room-code").textContent = code;
   if (isHost) document.getElementById("start-game-btn").classList.remove("hidden");
