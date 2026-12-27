@@ -1,15 +1,42 @@
 const IDEA_DECK = [
   ["Nightmare", "Astronaut", "Coffee", "Shadow", "Symphony"],
   ["Volcano", "Clockwork", "Mirage", "Lullaby", "Pirate"],
-  ["Library", "Thunder", "Mask", "Gravity", "Garden"]
+  ["Library", "Thunder", "Mask", "Gravity", "Garden"],
+  ["Failure", "Superiority", "Murder", "Forbidden Love", "Awakening"],
+  ["Anxiety", "Support", "Inner Peace", "Soul", "World"],
+  ["Pain", "Bones", "Duality", "Sexism", "Adrenaline"],
+  ["Vulgarity", "Ascend", "Weird Dream", "Captive", "Voice"],
+  ["Illusion", "Uniqueness", "Insanity", "Fullness", "Balance"],
+  ["Hope", "Wisdom", "Diagonal", "Family", "Scandal"],
+  ["Nest", "Collection", "Deep Sea", "Album", "Emotions"],
+  ["Sky", "Box", "Cinema", "Alien", "Absurd"],
+  ["Heaven", "Destruction", "Present", "Earthquake", "Water"],
+  ["Exclusion", "Reality", "Weirdness", "Bad Luck", "Sensitivity"]
+];
+
+const ADULT_IDEA_DECK = [
+  ["One-Night Stand", "Walk of Shame", "Safe word", "Hickeys", "Handcuffs"],
+  ["Skinny Dipping", "Roleplay", "Strippers", "Lingerie", "Desire"],
+  ["Friends with Benefits", "Ghosting", "Booty Call", "Threesome", "Phone Sex"],
+  ["Only Fans", "Sugar Danny", "Dominatrix", "Voyeur", "Aphrodisiac"]
 ];
 
 const MEMORY_CARDS = [
-  "🌙 Moonlit Staircase", "👁️ Floating Eye", "🕰️ Melting Clock",
-  "🔑 Keyhole Door", "🌊 Giant Wave", "🎭 Two Masks",
-  "🔥 Candle in Rain", "🐦 Paper Bird", "🪞 Broken Mirror",
-  "🌲 Upside-Down Tree", "🎈 Red Balloon", "⚡ Lightning Jar"
+  "1.jpg",
+  "2.jpg",
+  "3.jpg",
+  "4.jpg",
+  "5.jpg",
+  "6.jpg",
+  "7.jpg",
+  "8.jpg",
+  "9.jpg",
+  "10.jpg",
+  "11.jpg",
+  "12.jpg",
+  "13.jpg",
 ];
+
 
 const WIN_TARGET = 6;
 const FAIL_TARGET = 3;
@@ -20,6 +47,7 @@ let myId = null;
 let hostConn = null;
 let connections = {};
 let rolesById = {};
+let drawPile = [];
 
 let gameState = {
   started: false,
@@ -35,7 +63,7 @@ let gameState = {
   currentSecret: null,
   roundResolved: false,
   statusText: "",
-  boardCards: [], // { id, label, x, y, rot }
+  boardCards: [], // { id, src, x, y, rot }
   deckIndex: 0
 };
 
@@ -102,20 +130,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (gameState.gameOver || gameState.roundResolved) return;
     if (gameState.boardCards.length >= 7) return alert("Max 7 cards on board!");
 
-    const card = {
-      id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-      label: MEMORY_CARDS[gameState.deckIndex % MEMORY_CARDS.length],
-      x: 30 + (gameState.boardCards.length % 4) * 125,
-      y: 30 + Math.floor(gameState.boardCards.length / 4) * 170,
-      rot: 0
-    };
+    const slot = gameState.boardCards.length;
+    const fallbackSrc = MEMORY_CARDS[gameState.deckIndex % MEMORY_CARDS.length];
 
     if (isHost) {
-      gameState.deckIndex++;
+      const card = createBoardCard(takeNextCardSrc(), slot);
       gameState.boardCards.push(card);
       broadcastState();
     } else if (hostConn?.open) {
-      hostConn.send({ type: "DRAW_CARD", card });
+      hostConn.send({ type: "DRAW_CARD", slot, fallbackSrc });
     }
   });
 
@@ -137,6 +160,30 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("mouseup", hideSecret);
   window.addEventListener("touchend", hideSecret);
 });
+
+function createBoardCard(src, slot) {
+  return {
+    id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+    src,
+    x: 30 + (slot % 4) * 125,
+    y: 30 + Math.floor(slot / 4) * 170,
+    rot: 0
+  };
+}
+
+function shuffleDeck() {
+  drawPile = [...MEMORY_CARDS];
+  for (let i = drawPile.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [drawPile[i], drawPile[j]] = [drawPile[j], drawPile[i]];
+  }
+}
+
+function takeNextCardSrc() {
+  if (drawPile.length === 0) shuffleDeck();
+  gameState.deckIndex++;
+  return drawPile.pop();
+}
 
 function attachHostConnection(conn) {
   conn.on("open", () => {
@@ -165,8 +212,9 @@ function handleHostReceive(conn, data) {
   } else if (data.type === "DRAW_CARD") {
     if (gameState.gameOver || gameState.roundResolved) return;
     if (gameState.boardCards.length >= 7) return;
-    gameState.deckIndex++;
-    gameState.boardCards.push(data.card);
+    const slot = gameState.boardCards.length;
+    const card = createBoardCard(takeNextCardSrc(), slot);
+    gameState.boardCards.push(card);
     broadcastState();
   } else if (data.type === "MOVE_CARD") {
     if (gameState.gameOver) return;
@@ -217,6 +265,8 @@ function resetAndStartGame() {
   gameState.players.forEach((p, idx) => {
     rolesById[p.id] = idx === danyIdx ? "DANY (Saboteur)" : "Secondary Personality";
   });
+
+  shuffleDeck();
 
   gameState.started = true;
   gameState.gameOver = false;
@@ -398,10 +448,15 @@ function renderBoard(canDrag) {
   gameState.boardCards.forEach((card) => {
     const el = document.createElement("div");
     el.className = "memory-card";
-    el.textContent = card.label;
     el.style.left = card.x + "px";
     el.style.top = card.y + "px";
     el.style.transform = `rotate(${card.rot}deg)`;
+
+    const img = document.createElement("img");
+    img.src = card.src;
+    img.alt = "Memory card";
+    img.draggable = false;
+    el.appendChild(img);
 
     if (canDrag) {
       let moved = false;
