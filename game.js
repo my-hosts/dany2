@@ -22,26 +22,24 @@ const ADULT_IDEA_DECK = [
 ];
 
 const RANDOM_NAME = [
-
-]
-
-const MEMORY_CARDS = [
-  "1.jpg",
-  "2.jpg",
-  "3.jpg",
-  "4.jpg",
-  "5.jpg",
-  "6.jpg",
-  "7.jpg",
-  "8.jpg",
-  "9.jpg",
-  "10.jpg",
-  "11.jpg",
-  "12.jpg",
-  "13.jpg",
+  "Echo", "Vesper", "Nocturne", "Prism", "Atlas",
+  "Cipher", "Solstice", "Velvet", "Mirage", "Koi"
 ];
 
+const MEMORY_CARDS = [
+  "1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg", "9.jpg", "10.jpg",
+  "11.jpg", "12.jpg", "13.jpg", "14.jpg", "15.jpg", "16.jpg", "17.jpg", "18.jpg", "19.jpg", "20.jpg",
+  "21.jpg", "22.jpg", "23.jpg", "24.jpg", "25.jpg", "26.jpg", "27.jpg", "28.jpg", "29.jpg", "30.jpg",
+  "31.jpg", "32.jpg", "33.jpg", "34.jpg", "35.jpg", "36.jpg", "37.jpg", "38.jpg", "39.jpg", "40.jpg",
+  "41.jpg", "42.jpg", "43.jpg", "44.jpg", "45.jpg", "46.jpg", "47.jpg", "48.jpg", "49.jpg", "50.jpg",
+  "51.jpg", "52.jpg", "53.jpg", "54.jpg", "55.jpg", "56.jpg", "57.jpg", "58.jpg", "59.jpg", "60.jpg",
+  "61.jpg", "62.jpg", "63.jpg", "64.jpg", "65.jpg", "66.jpg", "67.jpg", "68.jpg", "69.jpg", "70.jpg",
+  "71.jpg", "72.jpg", "73.jpg", "74.jpg", "75.jpg", "76.jpg", "77.jpg", "78.jpg", "79.jpg", "80.jpg",
+  "81.jpg", "82.jpg", "83.jpg", "84.jpg"
+];
 
+const CARD_DIR = "cards/";
+const CARD_FRAME_SIZE = { width: 115, height: 155 };
 const WIN_TARGET = 6;
 const FAIL_TARGET = 3;
 
@@ -72,7 +70,6 @@ let gameState = {
 };
 
 let mySecret = { role: "", secretNumber: null };
-//const hideText = () => text.classList.remove("to-hide");
 
 document.addEventListener("DOMContentLoaded", () => {
   const hostBtn = document.getElementById("host-btn");
@@ -83,13 +80,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const playAgainBtn = document.getElementById("play-again-btn");
   const secretBtn = document.getElementById("toggle-secret-btn");
   const secretInfo = document.getElementById("secret-info");
-  //const text = document.getElementById("text-to-hide")
 
   hostBtn.addEventListener("click", () => {
-    const name = document.getElementById("nickname").value.trim() || "Host";
+    const name = getNicknameOrRandom("Host");
     const roomCode = "DANY-" + Math.floor(1000 + Math.random() * 9000);
     isHost = true;
-    //let hideText = () => text.classList.add("to-hide");
+
     peer = new Peer(roomCode);
     peer.on("open", (id) => {
       myId = id;
@@ -101,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   joinBtn.addEventListener("click", () => {
-    const name = document.getElementById("nickname").value.trim() || "Guest";
+    const name = getNicknameOrRandom("Guest");
     const roomCode = document.getElementById("room-input").value.trim().toUpperCase();
     if (!roomCode) return alert("Enter a room code!");
 
@@ -137,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (gameState.boardCards.length >= 7) return alert("Max 7 cards on board!");
 
     const slot = gameState.boardCards.length;
-    const fallbackSrc = MEMORY_CARDS[gameState.deckIndex % MEMORY_CARDS.length];
+    const fallbackSrc = resolveCardSrc(MEMORY_CARDS[gameState.deckIndex % MEMORY_CARDS.length]);
 
     if (isHost) {
       const card = createBoardCard(takeNextCardSrc(), slot);
@@ -167,10 +163,25 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("touchend", hideSecret);
 });
 
+function getNicknameOrRandom(fallbackPrefix) {
+  const raw = document.getElementById("nickname").value.trim();
+  if (raw) return raw;
+  const randomPick = RANDOM_NAME[Math.floor(Math.random() * RANDOM_NAME.length)];
+  return randomPick || fallbackPrefix;
+}
+
+function resolveCardSrc(filename) {
+  if (!filename) return `${CARD_DIR}1.jpg`;
+  if (filename.startsWith("cards/") || filename.startsWith("http") || filename.startsWith("data:")) {
+    return filename;
+  }
+  return `${CARD_DIR}${filename}`;
+}
+
 function createBoardCard(src, slot) {
   return {
     id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-    src,
+    src: resolveCardSrc(src),
     x: 30 + (slot % 4) * 125,
     y: 30 + Math.floor(slot / 4) * 170,
     rot: 0
@@ -178,7 +189,7 @@ function createBoardCard(src, slot) {
 }
 
 function shuffleDeck() {
-  drawPile = [...MEMORY_CARDS];
+  drawPile = MEMORY_CARDS.map(resolveCardSrc);
   for (let i = drawPile.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [drawPile[i], drawPile[j]] = [drawPile[j], drawPile[i]];
@@ -448,6 +459,36 @@ function submitGuess(chosenNum) {
   }
 }
 
+function fitImageInCardFrame(cardEl, src, fitMode = "cover") {
+  cardEl.innerHTML = "";
+
+  const frame = document.createElement("div");
+  frame.className = "card-frame";
+  frame.style.width = `${CARD_FRAME_SIZE.width}px`;
+  frame.style.height = `${CARD_FRAME_SIZE.height}px`;
+
+  const img = document.createElement("img");
+  img.alt = "Memory card";
+  img.draggable = false;
+  img.style.objectFit = fitMode;
+
+  const resolvedSrc = resolveCardSrc(src);
+  const loader = new Image();
+  loader.onload = () => {
+    cardEl.dataset.naturalRatio = (loader.naturalWidth / (loader.naturalHeight || 1)).toFixed(2);
+  };
+  loader.onerror = () => {
+    cardEl.classList.add("card-load-error");
+    img.alt = "Missing card image";
+  };
+  loader.src = resolvedSrc;
+
+  img.src = resolvedSrc;
+  frame.appendChild(img);
+  cardEl.appendChild(frame);
+  return frame;
+}
+
 function renderBoard(canDrag) {
   const canvas = document.getElementById("shared-canvas");
   canvas.innerHTML = "";
@@ -455,15 +496,13 @@ function renderBoard(canDrag) {
   gameState.boardCards.forEach((card) => {
     const el = document.createElement("div");
     el.className = "memory-card";
+    el.style.width = `${CARD_FRAME_SIZE.width}px`;
+    el.style.height = `${CARD_FRAME_SIZE.height}px`;
     el.style.left = card.x + "px";
     el.style.top = card.y + "px";
     el.style.transform = `rotate(${card.rot}deg)`;
 
-    const img = document.createElement("img");
-    img.src = card.src;
-    img.alt = "Memory card";
-    img.draggable = false;
-    el.appendChild(img);
+    fitImageInCardFrame(el, card.src, "cover");
 
     if (canDrag) {
       let moved = false;
@@ -475,8 +514,14 @@ function renderBoard(canDrag) {
 
         const onMove = (moveEvent) => {
           moved = true;
-          card.x = Math.max(0, Math.min(canvas.clientWidth - 115, moveEvent.clientX - startX));
-          card.y = Math.max(0, Math.min(canvas.clientHeight - 155, moveEvent.clientY - startY));
+          card.x = Math.max(
+            0,
+            Math.min(canvas.clientWidth - CARD_FRAME_SIZE.width, moveEvent.clientX - startX)
+          );
+          card.y = Math.max(
+            0,
+            Math.min(canvas.clientHeight - CARD_FRAME_SIZE.height, moveEvent.clientY - startY)
+          );
           el.style.left = card.x + "px";
           el.style.top = card.y + "px";
         };
