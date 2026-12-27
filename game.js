@@ -38,7 +38,7 @@ const MEMORY_CARDS = [
   "81.jpg", "82.jpg", "83.jpg", "84.jpg"
 ];
 
-const CARD_DIR = "cards/";
+const CARD_DIR = "";
 const CARD_FRAME_SIZE = { width: 115, height: 155 };
 const WIN_TARGET = 6;
 const FAIL_TARGET = 3;
