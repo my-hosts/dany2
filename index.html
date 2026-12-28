@@ -47,6 +47,10 @@
 
   <!-- GAME SCREEN -->
   <main id="game-screen" class="hidden">
+    <div id="scoreboard">
+      <span class="hidden">Successes: <strong id="success-count">0</strong> / 6</span>
+      <span class="hidden">Failures: <strong id="fail-count">0</strong> / 3</span>
+    </div>
     <div class="top-bar">
       <div class="secret-box">
         <button type="button" id="toggle-secret-btn">Hold to Peek Secret Role</button>
@@ -86,10 +90,24 @@
         <div id="active-controls" class="hidden">
           <p class="lower-text">Drag cards on the board to build your clue. Click a card to rotate 45°.</p>
           <button type="button" id="draw-card-btn">Draw Memory Card (Max 7)</button>
+          <button type="button" id="ready-btn" disabled>Ready</button>
           <button type="button" id="next-round-btn">Finish Clue / Next Round</button>
+
         </div>
       </section>
     </div>
   </main>
+  <div id="card-zoom-modal" class="card-zoom-modal hidden" role="dialog" aria-modal="true">
+  <div class="card-zoom-backdrop"></div>
+  <div class="card-zoom-content">
+    <button type="button" id="close-zoom-btn" class="zoom-close-btn">Close</button>
+    <img id="zoomed-card-img" alt="Inspected card" />
+    <div class="zoom-controls">
+      <button type="button" id="zoom-out-btn">-</button>
+      <span id="zoom-level-label">100%</span>
+      <button type="button" id="zoom-in-btn">+</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
